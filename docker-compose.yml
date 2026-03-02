@@ -1,0 +1,45 @@
+
+services:
+  mongo:
+    image: mongo:6.0
+    container_name: expense-mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASS}
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - expense-net
+    healthcheck:
+      test: ["CMD", "mongosh", "-u", "${MONGO_USER}", "-p", "${MONGO_PASS}", "--authenticationDatabase", "admin", "--eval", "db.adminCommand('ping')"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+
+  app:
+    build: .
+    container_name: expense-app
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT}:5000"
+    environment:
+      MONGO_USER: ${MONGO_USER}
+      MONGO_PASS: ${MONGO_PASS}
+      MONGO_HOST: ${MONGO_HOST}
+      MONGO_DB: ${MONGO_DB}
+      SECRET_KEY: ${SECRET_KEY}
+    networks:
+      - expense-net
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+
+networks:
+  expense-net:
+    driver: bridge
+
+volumes:
+  mongo-data:

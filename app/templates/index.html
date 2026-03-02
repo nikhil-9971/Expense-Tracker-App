@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="page-header">
+  <h1>
+    <small>Financial Overview</small>
+    All Transactions
+  </h1>
+  <div class="total-badge">
+    <small>Total Spent</small>
+    ₹{{ "%.2f"|format(total) }}
+  </div>
+</div>
+
+<div class="filter-bar">
+  <select onchange="filterByCategory(this.value)">
+    <option value="">All Categories</option>
+    {% for c in categories %}
+    <option value="{{ c }}">{{ c }}</option>
+    {% endfor %}
+  </select>
+</div>
+
+{% if expenses %}
+<div class="expense-grid">
+  {% for e in expenses %}
+  <div class="expense-card" data-category="{{ e.category }}">
+    <div class="card-top">
+      <span class="cat-badge cat-{{ e.category|lower }}">{{ e.category }}</span>
+      <span class="amount">₹{{ "%.2f"|format(e.amount) }}</span>
+    </div>
+    <div class="card-title">{{ e.title }}</div>
+    {% if e.note %}<div class="card-note">{{ e.note }}</div>{% endif %}
+    <div class="card-bottom">
+      <span class="card-date">{{ e.date.strftime("%d %b %Y") }}</span>
+      <form method="POST" action="/delete/{{ e._id }}" onsubmit="return confirm('Delete this entry?')">
+        <button type="submit" class="btn-delete">Remove</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <div class="empty-icon">◈</div>
+  <p>No transactions recorded yet.</p>
+  <a href="{{ url_for('main.add_page') }}">Record your first expense →</a>
+</div>
+{% endif %}
+
+<script>
+function filterByCategory(val) {
+  document.querySelectorAll('.expense-card').forEach(c => {
+    c.style.display = (!val || c.dataset.category === val) ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}
